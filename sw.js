@@ -1,5 +1,4 @@
-const CACHE = 'menu-pwa-v6-1';
-
+const CACHE = 'menu-pwa-v6-6';
 const CORE = [
   './',
   './index.html',
@@ -10,8 +9,9 @@ const CORE = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE)
-      .then(cache => cache.addAll(CORE))
+    caches.open(CACHE).then(cache =>
+      Promise.all(CORE.map(url => cache.add(url).catch(() => null)))
+    )
   );
   self.skipWaiting();
 });
@@ -19,30 +19,44 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(
-        keys
-          .filter(key => key !== CACHE)
-          .map(key => caches.delete(key))
-      )
+      Promise.all(keys.filter(k => k.startsWith('menu-pwa-') && k !== CACHE).map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
 });
 
+async function networkFirst(request) {
+  try {
+    const response = await fetch(request, {cache:'no-store'});
+    const cache = await caches.open(CACHE);
+    if (response && response.ok) cache.put(request, response.clone());
+    return response;
+  } catch (e) {
+    return (await caches.match(request)) || Response.error();
+  }
+}
+
+async function cacheFirst(request) {
+  const hit = await caches.match(request);
+  if (hit) return hit;
+  const response = await fetch(request);
+  const cache = await caches.open(CACHE);
+  if (response && response.ok) cache.put(request, response.clone());
+  return response;
+}
+
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
 
-  event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        const copy = response.clone();
+  const url = new URL(req.url);
+  const isNavigation = req.mode === 'navigate';
+  const isHTML = url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+  const isCDN = url.hostname.includes('cdn.jsdelivr.net');
 
-        caches.open(CACHE)
-          .then(cache => cache.put(event.request, copy))
-          .catch(() => {});
-
-        return response;
-      })
-      .catch(() => caches.match(event.request))
-  );
+  if (isNavigation || isHTML || isCDN) {
+    event.respondWith(networkFirst(req));
+  } else {
+    event.respondWith(cacheFirst(req));
+  }
 });
