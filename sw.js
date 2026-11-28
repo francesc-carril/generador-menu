@@ -1,10 +1,11 @@
-const CACHE = 'menu-pwa-v6-6';
+const CACHE = 'menu-pwa-v6-6-3';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png'
+  './manifest.webmanifest?v=663',
+  './icon-192-v663.png',
+  './icon-512-v663.png'
 ];
 
 self.addEventListener('install', event => {
@@ -54,7 +55,7 @@ self.addEventListener('fetch', event => {
   const isHTML = url.pathname.endsWith('/') || url.pathname.endsWith('.html');
   const isCDN = url.hostname.includes('cdn.jsdelivr.net');
 
-  if (isNavigation || isHTML || isCDN) {
+  if (isNavigation || isHTML || isCDN || url.pathname.endsWith("manifest.webmanifest")) {
     event.respondWith(networkFirst(req));
   } else {
     event.respondWith(cacheFirst(req));
