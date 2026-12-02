@@ -1,11 +1,11 @@
-const CACHE = 'menu-pwa-v6-7-5';
+const CACHE = 'menu-pwa-v6-7-6';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './manifest.webmanifest?v=663',
-  './icon-192-v663.png',
-  './icon-512-v663.png'
+  './manifest.webmanifest?v=676',
+  './icon-192-v676.png',
+  './icon-512-v676.png'
 ];
 
 self.addEventListener('install', event => {
