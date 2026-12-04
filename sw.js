@@ -1,4 +1,4 @@
-const CACHE = 'menu-pwa-v6-7-6';
+const CACHE = 'menu-pwa-v6-7-12-criteria';
 const CORE = [
   './',
   './index.html',
